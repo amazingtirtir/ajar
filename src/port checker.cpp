@@ -10,25 +10,27 @@ void check_port(const std::string& ip, int type, int port = 0) {
     }
 
     sockaddr_in target{};
-    target.sin_family = AF_INET;
-    target.sin_port = htons(static_cast<u_short>(port));
+    if (type ==2){
+        target.sin_family = AF_INET;
+        target.sin_port = htons(static_cast<u_short>(port));
 
-    if (inet_pton(AF_INET, ip.c_str(), &target.sin_addr) != 1) {
-        std::cout << "Invalid IPv4 address.\n";
-        closesocket(sock);
-        return;
-    }
+        if (inet_pton(AF_INET, ip.c_str(), &target.sin_addr) != 1) {
+            std::cout << "Invalid IPv4 address.\n";
+            closesocket(sock);
+            return;
+        }
 
-    int connection_result = connect(
-        sock,
-        reinterpret_cast<sockaddr*>(&target),
-        sizeof(target)
-    );
+        int connection_result = connect(
+            sock,
+            reinterpret_cast<sockaddr*>(&target),
+            sizeof(target)
+        );
 
-    if (connection_result == 0) {
-        std::cout << "Port is open.\n";
-    } else {
-        std::cout << "Connection failed.\n";
+        if (connection_result == 0) {
+            std::cout << "Port is open.\n";
+        } else {
+            std::cout << "Connection failed.\n";
+        }
     }
 
     closesocket(sock);
