@@ -32,9 +32,9 @@ int main(int argc, char* argv[]) {
     }else if (argc == 4 && std::string(argv[1]) == "-sps") {
         int port = std::stoi(argv[3]);
         check_port(ip_result, 2, port);
-    }else if (argc == 1 && std::string(argv[1]) == "--version") {
+    }else if (argc == 2 && std::string(argv[1]) == "--version") {
         std::cout << "Version: 1.0.0\n";
-    }else if (argc == 1 && std::string(argv[1]) == "--help") {
+    }else if (argc == 2 && std::string(argv[1]) == "--help") {
         std::cout << "Usage: " << argv[0] << " -bs <server_ip>\n";
         std::cout << "       " << argv[0] << " -sps <server_ip> <port>\n";
         std::cout << "       " << argv[0] << " --version\n";
