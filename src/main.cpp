@@ -29,9 +29,9 @@ int main(int argc, char* argv[]) {
     }
     if (argc == 3 && std::string(argv[1]) == "-bs") {
         check_port(ip_result, 1);   
-    }else if (argc == 3 && std::string(argv[1]) == "-sps") {
-        server_input = argv[2];
+    }else if (argc == 4 && std::string(argv[1]) == "-sps") {
         int port = std::stoi(argv[3]);
+        check_port(ip_result, 2, port);
     }
     else{
         std::cout << "Usage: " << argv[0] << " -bs\n";

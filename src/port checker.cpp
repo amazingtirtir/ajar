@@ -1,6 +1,6 @@
 #include <ajar.h>
 
-void check_port(const std::string& ip, int type) {
+void check_port(const std::string& ip, int type, int port = 0) {
     auto start_time = std::chrono::high_resolution_clock::now();
 
     SOCKET sock = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);

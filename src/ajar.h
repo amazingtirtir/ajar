@@ -15,5 +15,5 @@
 
 std::string domaintoip(std::string domain);
 void wait(int seconds);
-void check_port(const std::string& ip, int type);
+void check_port(const std::string& ip, int type, int port = 0);
 
