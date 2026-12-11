@@ -6,6 +6,7 @@
 #include <iostream>
 
 int main(int argc, char* argv[]) {
+    // Check for missing arguments
     if (argc < 2) {
         std::cerr << "Error: Missing arguments. Use --help.\n";
         return 1;
@@ -13,29 +14,35 @@ int main(int argc, char* argv[]) {
 
     std::string command = argv[1];
 
-    if (argc == 2 && command == "--version") {
+    // Version
+    if (command == "--version" && argc == 2) {
         std::cout << "Version: 1.0.0\n";
         return 0;
     }
 
-    if (argc == 2 && command == "--help") {
-        std::cout << "Usage:\n";
-        std::cout << "  ajar -bs <server ip/domain>\n";
-        std::cout << "  ajar -sps <server ip/domain> <port>\n";
-        std::cout << "  ajar --version\n";
-        std::cout << "  ajar --help\n";
+    // Help
+    if (command == "--help" && argc == 2) {
+        std::cout << "Usage:\n"
+                  << "  ajar -bs <server ip/domain>\n"
+                  << "  ajar -sps <server ip/domain> <port>\n"
+                  << "  ajar --version\n"
+                  << "  ajar --help\n";
         return 0;
     }
 
-    if (!(command == "-bs" && argc == 3) &&
-        !(command == "-sps" && argc == 4)) {
+    // Validate command and argument count
+    bool basic_scan = command == "-bs" && argc == 3;
+    bool single_scan = command == "-sps" && argc == 4;
+
+    if (!basic_scan && !single_scan) {
         std::cerr << "Error: Invalid arguments. Use --help.\n";
         return 1;
     }
 
+    // Validate port for single-port scans
     int port = 0;
 
-    if (command == "-sps") {
+    if (single_scan) {
         try {
             std::string port_input = argv[3];
             std::size_t processed = 0;
@@ -58,6 +65,7 @@ int main(int argc, char* argv[]) {
         }
     }
 
+    // Initialize Winsock
     WSADATA wsa_data{};
 
     if (WSAStartup(MAKEWORD(2, 2), &wsa_data) != 0) {
@@ -65,7 +73,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    // Automatically clean up Winsock when main exits.
+    // Automatically clean up Winsock
     struct WinsockCleanup {
         ~WinsockCleanup() {
             WSACleanup();
@@ -73,6 +81,7 @@ int main(int argc, char* argv[]) {
     } cleanup;
 
     try {
+        // Resolve server address
         std::string server_input = argv[2];
         std::string ip_result;
 
@@ -90,10 +99,34 @@ int main(int argc, char* argv[]) {
             return 1;
         }
 
-        if (command == "-bs") {
+        // Basic port scan
+        if (basic_scan) {
+            std::cout << "Are you sure you want to scan the basic ports of "
+                      << ip_result << "? (y/n): ";
+
+            std::string confirmation;
+            std::cin >> confirmation;
+
+            if (confirmation != "y" && confirmation != "Y") {
+                std::cout << "Operation cancelled.\n";
+                return 0;
+            }
+
             check_port(ip_result, 1);
         }
-        else {
+
+        // Single-port scan
+        else if (single_scan) {
+            std::cout << "Are you sure you want to scan port " << port
+                      << " of " << ip_result << "? (y/n): ";
+            std::string confirmation;
+            std::cin >> confirmation;
+
+            if (confirmation != "y" && confirmation != "Y") {
+                std::cout << "Operation cancelled.\n";
+                return 0;
+            }
+
             check_port(ip_result, 2, port);
         }
     }

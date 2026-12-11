@@ -22,6 +22,14 @@ void check_port(const std::string& ip, int type, int port) {
 
             target.sin_port = htons(static_cast<u_short>(ports));
 
+            u_long mode = 1;
+
+            if (ioctlsocket(sock, FIONBIO, &mode) == SOCKET_ERROR) {
+                std::cerr << "Failed to enable non-blocking mode.\n";
+                closesocket(sock);
+                return;
+            }
+
             int connection_result = connect(
                 sock,
                 reinterpret_cast<sockaddr*>(&target),
@@ -30,6 +38,63 @@ void check_port(const std::string& ip, int type, int port) {
 
             if (connection_result == 0) {
                 std::cout << "Port " << ports << " is open.\n";
+            }
+            else if (WSAGetLastError() == WSAEWOULDBLOCK) {
+                fd_set write_set;
+                fd_set error_set;
+
+                FD_ZERO(&write_set);
+                FD_ZERO(&error_set);
+
+                FD_SET(sock, &write_set);
+                FD_SET(sock, &error_set);
+
+                timeval timeout{};
+                timeout.tv_sec = 3;
+                timeout.tv_usec = 0;
+
+                int result = select(
+                    0,
+                    nullptr,
+                    &write_set,
+                    &error_set,
+                    &timeout
+                );
+
+                if (result > 0) {
+                    int error = 0;
+                    int length = sizeof(error);
+
+                    if (getsockopt(
+                        sock,
+                        SOL_SOCKET,
+                        SO_ERROR,
+                        reinterpret_cast<char*>(&error),
+                        &length
+                    ) == 0) {
+                        if (error == 0 && FD_ISSET(sock, &write_set)) {
+                            std::cout << "Port " << ports << " is open.\n";
+                        }
+                        else if (error == WSAECONNREFUSED) {
+                            std::cout << "Port " << ports << " is closed.\n";
+                        }
+                        else {
+                            std::cout << "Port " << ports << " connection failed.\n";
+                        }
+                    }
+                    else {
+                        std::cerr << "getsockopt() failed.\n";
+                    }
+                }
+                else if (result == 0) {
+                    std::cout << "Port " << ports << " timed out.\n";
+                }
+                else if (result == SOCKET_ERROR) {
+                    std::cerr << "select() failed.\n";
+                }
+            }
+            else {
+                std::cout << "Port " << ports << " connection failed.\n";
             }
 
             closesocket(sock);
@@ -43,25 +108,77 @@ void check_port(const std::string& ip, int type, int port) {
 
         SOCKET sock = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
 
-        if (sock == INVALID_SOCKET) {
-            std::cerr << "Socket creation failed.\n";
-            return;
-        }
+            if (sock == INVALID_SOCKET) {
+                std::cerr << "Socket creation failed.\n";
+                return;
+            }
 
-        target.sin_port = htons(static_cast<u_short>(port));
+            target.sin_port = htons(static_cast<u_short>(port));
 
-        int connection_result = connect(
-            sock,
-            reinterpret_cast<sockaddr*>(&target),
-            sizeof(target)
-        );
+            // Enable non-blocking mode
+            u_long mode = 1;
 
-        if (connection_result == 0) {
-            std::cout << "Port " << port << " is open.\n";
-        }
-        else {
-            std::cout << "Connection failed.\n";
-        }
+            if (ioctlsocket(sock, FIONBIO, &mode) == SOCKET_ERROR) {
+                std::cerr << "Failed to enable non-blocking mode.\n";
+                closesocket(sock);
+                return;
+            }
+
+            int connection_result = connect(
+                sock,
+                reinterpret_cast<sockaddr*>(&target),
+                sizeof(target)
+            );
+
+            // Connection succeeded immediately
+            if (connection_result == 0) {
+                std::cout << "Port " << port << " is open.\n";
+            }
+            // Connection is still pending
+            else if (WSAGetLastError() == WSAEWOULDBLOCK) {
+                fd_set write_set;
+                fd_set error_set;
+
+                FD_ZERO(&write_set);
+                FD_ZERO(&error_set);
+
+                FD_SET(sock, &write_set);
+                FD_SET(sock, &error_set);
+
+                // Three-second timeout
+                timeval timeout{};
+                timeout.tv_sec = 3;
+                timeout.tv_usec = 0;
+
+                int result = select(
+                    0,
+                    nullptr,
+                    &write_set,
+                    &error_set,
+                    &timeout
+                );
+
+                // Check whether the connection succeeded
+                if (result > 0) {
+                    int error = 0;
+                    int length = sizeof(error);
+
+                    if (getsockopt(
+                        sock,
+                        SOL_SOCKET,
+                        SO_ERROR,
+                        reinterpret_cast<char*>(&error),
+                        &length
+                    ) == 0 && error == 0 &&
+                        FD_ISSET(sock, &write_set)) {
+
+                        std::cout << "Port " << port << " is open.\n";
+                    }
+                }
+                else if (result == SOCKET_ERROR) {
+                    std::cerr << "select() failed.\n";
+                }
+            }
 
         closesocket(sock);
     }
